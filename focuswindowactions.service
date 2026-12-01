@@ -1,0 +1,14 @@
+[Unit]
+Description=Run shell commands when an application gains or loses focus
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+ExecStart=%h/.cargo/bin/focuswindowactions
+Restart=on-failure
+RestartSec=5
+# Do not kill programs started by actions when the service stops.
+KillMode=process
+
+[Install]
+WantedBy=graphical-session.target
