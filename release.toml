@@ -3,3 +3,7 @@ publish = false
 push = false
 pre-release-commit-message = "Release {{version}}"
 tag-message = "Release {{version}}"
+pre-release-replacements = [
+    { file = "packaging/arch/PKGBUILD", search = "(?m)^pkgver=.*$", replace = "pkgver={{version}}", exactly = 1 },
+    { file = "packaging/arch/PKGBUILD", search = "(?m)^pkgrel=.*$", replace = "pkgrel=1", exactly = 1 },
+]

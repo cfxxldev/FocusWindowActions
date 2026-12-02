@@ -1,0 +1,41 @@
+pkgname=focuswindowactions
+pkgver=0.2.0
+pkgrel=1
+pkgdesc="Runs shell commands when an application gains or loses focus"
+arch=('x86_64')
+url="https://github.com/cfxxldev/FocusWindowActions"
+license=('MIT')
+depends=('gcc-libs' 'glibc' 'kwin')
+makedepends=('cargo' 'git')
+source=("$pkgname::git+$url.git#tag=v$pkgver")
+sha256sums=('SKIP')
+
+prepare() {
+  cd "$pkgname"
+  export RUSTUP_TOOLCHAIN=stable
+  cargo fetch --locked --target "$(rustc -vV | sed -n 's/host: //p')"
+}
+
+build() {
+  cd "$pkgname"
+  export RUSTUP_TOOLCHAIN=stable
+  export CARGO_TARGET_DIR=target
+  cargo build --frozen --release
+}
+
+check() {
+  cd "$pkgname"
+  export RUSTUP_TOOLCHAIN=stable
+  export CARGO_TARGET_DIR=target
+  cargo test --frozen
+}
+
+package() {
+  cd "$pkgname"
+  install -Dm755 -t "$pkgdir/usr/bin/" "target/release/$pkgname"
+  # The service file in the repository is meant for 'cargo install'.
+  sed 's|%h/.cargo/bin/|/usr/bin/|' "$pkgname.service" |
+    install -Dm644 /dev/stdin "$pkgdir/usr/lib/systemd/user/$pkgname.service"
+  install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname/" LICENSE
+  install -Dm644 -t "$pkgdir/usr/share/doc/$pkgname/" README.md
+}
