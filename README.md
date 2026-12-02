@@ -97,3 +97,7 @@ systemctl --user enable --now focuswindowactions
 ```
 
 Log output: `journalctl --user -u focuswindowactions -f`
+
+## Development
+
+This tool was developed using [Claude Code](https://claude.com/claude-code).
