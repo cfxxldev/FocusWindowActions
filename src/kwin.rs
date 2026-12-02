@@ -1,4 +1,4 @@
-//! Focus tracking for KDE Plasma 6 (Wayland and X11).
+//! Focus tracking for KDE Plasma 6 (Wayland).
 //!
 //! KWin has no D-Bus signal for focus changes, so a small script is loaded into KWin which calls
 //! back into this process whenever another window is activated.

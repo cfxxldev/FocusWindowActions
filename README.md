@@ -1,10 +1,15 @@
 # focuswindowactions
 
-Runs shell commands when an application gains or loses focus. Supports KDE Plasma 6.
+Runs shell commands when an application gains or loses focus.
+
+> [!IMPORTANT]
+> At the moment, **only KDE Plasma 6** (Wayland) is supported. The program relies on KWin
+> and does not work with other desktop environments, window managers or older Plasma versions.
 
 ## Configuration
 
-One file per application, named `<application ID>.jsonc`, in
+One file per application, named `<application ID>.jsonc` (see
+[Finding the application ID](#finding-the-application-id)), in
 `~/.local/share/focuswindowactions/actions/` (or the directory given with `--config <DIR>`):
 
 ```jsonc
@@ -18,16 +23,68 @@ One file per application, named `<application ID>.jsonc`, in
 ```
 
 - Both keys are optional. Files are read on every application change, so edits apply immediately.
-- The application ID is the window class reported by KWin. It is case-sensitive and is logged on
-  every change, e.g. `focus: "org.kde.konsole" -> "firefox"`.
-- `--silent` suppresses the log of changes and executed commands. Warnings, errors and the output of
-  the commands themselves are still logged.
 - On a change, the `deactivate` commands of the old application run first, then the `activate`
   commands of the new one.
 - Commands are run with `sh -c`, one after another. **End long-running commands with `&`**,
   otherwise all following commands wait for them.
 - Switching between windows of the same application triggers nothing.
 - The application focused at startup is activated; stopping the program runs no `deactivate` commands.
+
+## Finding the application ID
+
+The application ID is the window class (`resourceClass`) that KWin reports for the application's
+windows. It is case-sensitive and often differs from the program or package name, for example:
+
+| Application     | Application ID                | Configuration file                  |
+|-----------------|-------------------------------|-------------------------------------|
+| Firefox         | `firefox`                     | `firefox.jsonc`                     |
+| Thunderbird ESR | `org.mozilla.thunderbird_esr` | `org.mozilla.thunderbird_esr.jsonc` |
+| RustRover       | `jetbrains-rustrover`         | `jetbrains-rustrover.jsonc`         |
+
+There are two ways to find it.
+
+### From the log
+
+Every application change is logged with the IDs of the old and the new application:
+
+```
+focus: "org.kde.konsole" -> "firefox"
+```
+
+The quotes are not part of the ID. `""` means that no window has the focus.
+
+The log is not written with `--silent`. Only one instance can run at a time, so if the service is
+running, stop it and start the program in a terminal:
+
+```sh
+systemctl --user stop focuswindowactions
+focuswindowactions
+# switch to the application, then stop the program with Ctrl+C
+systemctl --user start focuswindowactions
+```
+
+If the service runs without `--silent`, you can watch its log instead:
+`journalctl --user -u focuswindowactions -f`.
+
+### By clicking a window
+
+Run the following, then click a window of the application with the crosshair cursor:
+
+```sh
+qdbus6 org.kde.KWin /KWin org.kde.KWin.queryWindowInfo | grep '^resourceClass:'
+```
+
+The output is e.g. `resourceClass: firefox`. Use the value of `resourceClass`, not that of
+`resourceName` or `desktopFile`, which can differ. On some distributions `qdbus6` is called `qdbus`.
+
+## Command line options
+
+| Option            | Description |
+|-------------------|-------------|
+| `--config <DIR>`  | Directory with the configuration files. Default: `~/.local/share/focuswindowactions/actions/` |
+| `--silent`        | Do not log application changes and executed commands. Warnings, errors and the output of the commands themselves are still logged. |
+| `-h`, `--help`    | Print help |
+| `-V`, `--version` | Print version |
 
 ## Installation as a systemd user service
 
