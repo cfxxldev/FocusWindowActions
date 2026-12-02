@@ -1,5 +1,5 @@
 pkgname=focuswindowactions
-pkgver=0.3.0
+pkgver=0.4.0
 pkgrel=1
 pkgdesc="Runs shell commands when an application gains or loses focus"
 arch=('x86_64')
