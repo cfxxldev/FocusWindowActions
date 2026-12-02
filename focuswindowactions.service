@@ -4,7 +4,7 @@ PartOf=graphical-session.target
 After=graphical-session.target
 
 [Service]
-ExecStart=%h/.cargo/bin/focuswindowactions
+ExecStart=%h/.cargo/bin/focuswindowactions --silent
 Restart=on-failure
 RestartSec=5
 # Do not kill programs started by actions when the service stops.
