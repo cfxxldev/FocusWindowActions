@@ -25,7 +25,7 @@ struct Args {
     silent: bool,
 
     /// Print the application ID of the window clicked next, then exit
-    #[arg(long)]
+    #[arg(long, conflicts_with_all = ["config", "silent"])]
     find_app_id: bool,
 }
 
