@@ -23,6 +23,10 @@ struct Args {
     /// Do not log application changes and executed commands; warnings and errors are still logged
     #[arg(long)]
     silent: bool,
+
+    /// Print the application ID of the window clicked next, then exit
+    #[arg(long)]
+    find_app_id: bool,
 }
 
 #[tokio::main(flavor = "current_thread")]
@@ -37,6 +41,12 @@ async fn main() -> ExitCode {
 }
 
 async fn run(args: Args) -> Result<(), Box<dyn Error>> {
+    if args.find_app_id {
+        eprintln!("Click a window to print the ID of its application.");
+        println!("{}", kwin::query_app_id().await?);
+        return Ok(());
+    }
+
     let config_dir = match args.config {
         Some(dir) => dir,
         None => env::home_dir()

@@ -3,12 +3,12 @@
 //! KWin has no D-Bus signal for focus changes, so a small script is loaded into KWin which calls
 //! back into this process whenever another window is activated.
 
-use std::{env, error::Error, fs, path::PathBuf};
+use std::{collections::HashMap, env, error::Error, fs, path::PathBuf};
 
 use futures_util::StreamExt;
 use tokio::sync::mpsc::UnboundedSender;
 use zbus::{
-    Connection, connection,
+    Connection, OwnedVariant, connection,
     fdo::{DBusProxy, NameOwnerChangedStream},
     interface, proxy,
 };
@@ -32,6 +32,16 @@ trait Scripting {
     fn unload_script(&self, name: &str) -> zbus::Result<bool>;
 }
 
+#[proxy(
+    interface = "org.kde.KWin",
+    default_service = "org.kde.KWin",
+    default_path = "/KWin"
+)]
+trait KWin {
+    #[zbus(name = "queryWindowInfo")]
+    fn query_window_info(&self) -> zbus::Result<HashMap<String, OwnedVariant>>;
+}
+
 #[proxy(interface = "org.kde.kwin.Script", default_service = "org.kde.KWin")]
 trait Script {
     #[zbus(name = "run")]
@@ -49,6 +59,19 @@ impl Tracker {
         // Only fails if the receiver is gone, i.e. the program is exiting.
         let _ = self.focus.send(app);
     }
+}
+
+/// Lets the user click a window and returns the ID of its application.
+pub async fn query_app_id() -> Result<String, Box<dyn Error>> {
+    let connection = Connection::session().await?;
+    let info = KWinProxy::new(&connection)
+        .await?
+        .query_window_info()
+        .await?;
+    let class = info
+        .get("resourceClass")
+        .ok_or("KWin reported no window class")?;
+    Ok(String::try_from(class.try_clone()?)?)
 }
 
 pub struct FocusTracker {

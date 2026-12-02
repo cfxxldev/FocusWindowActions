@@ -71,11 +71,11 @@ If the service runs without `--silent`, you can watch its log instead:
 Run the following, then click a window of the application with the crosshair cursor:
 
 ```sh
-qdbus6 org.kde.KWin /KWin org.kde.KWin.queryWindowInfo | grep '^resourceClass:'
+focuswindowactions --find-app-id
 ```
 
-The output is e.g. `resourceClass: firefox`. Use the value of `resourceClass`, not that of
-`resourceName` or `desktopFile`, which can differ. On some distributions `qdbus6` is called `qdbus`.
+The ID of the clicked window's application is printed, e.g. `firefox`. This also works while the
+service is running.
 
 ## Command line options
 
@@ -83,6 +83,7 @@ The output is e.g. `resourceClass: firefox`. Use the value of `resourceClass`, n
 |-------------------|-------------|
 | `--config <DIR>`  | Directory with the configuration files. Default: `~/.local/share/focuswindowactions/actions/` |
 | `--silent`        | Do not log application changes and executed commands. Warnings, errors and the output of the commands themselves are still logged. |
+| `--find-app-id`   | Print the application ID of the window clicked next, then exit. See [Finding the application ID](#finding-the-application-id). |
 | `-h`, `--help`    | Print help |
 | `-V`, `--version` | Print version |
 
