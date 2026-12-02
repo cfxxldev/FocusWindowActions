@@ -2,7 +2,13 @@ mod actions;
 mod config;
 mod kwin;
 
-use std::{env, error::Error, path::PathBuf, process::ExitCode};
+use std::{
+    env,
+    error::Error,
+    io::{self, IsTerminal},
+    path::{Path, PathBuf},
+    process::ExitCode,
+};
 
 use clap::Parser;
 use tokio::{
@@ -24,8 +30,9 @@ struct Args {
     #[arg(long)]
     silent: bool,
 
-    /// Print the application ID of the window clicked next, then exit
-    #[arg(long, conflicts_with_all = ["config", "silent"])]
+    /// Print the application ID of the window clicked next, offer to create its configuration
+    /// file if there is none, then exit
+    #[arg(long, conflicts_with = "silent")]
     find_app_id: bool,
 }
 
@@ -41,18 +48,20 @@ async fn main() -> ExitCode {
 }
 
 async fn run(args: Args) -> Result<(), Box<dyn Error>> {
-    if args.find_app_id {
-        eprintln!("Click a window to print the ID of its application.");
-        println!("{}", kwin::query_app_id().await?);
-        return Ok(());
-    }
-
     let config_dir = match args.config {
         Some(dir) => dir,
         None => env::home_dir()
             .ok_or("home directory is unknown")?
             .join(".local/share/focuswindowactions/actions"),
     };
+
+    if args.find_app_id {
+        eprintln!("Click a window to print the ID of its application.");
+        let app = kwin::query_app_id().await?;
+        println!("{app}");
+        return offer_config_file(&config_dir, &app);
+    }
+
     if !config_dir.is_dir() {
         eprintln!("warning: {} is not a directory", config_dir.display());
     }
@@ -71,5 +80,27 @@ async fn run(args: Args) -> Result<(), Box<dyn Error>> {
         () = tracker.wait_for_kwin_exit() => return Err("KWin exited".into()),
     }
     tracker.stop().await?;
+    Ok(())
+}
+
+/// Asks whether to create the configuration file of `app` if it has none.
+fn offer_config_file(dir: &Path, app: &str) -> Result<(), Box<dyn Error>> {
+    // Only ask a person, not a script that reads the ID.
+    if !io::stdin().is_terminal() || !io::stdout().is_terminal() || app.is_empty() {
+        return Ok(());
+    }
+    let Ok(path) = config::path(dir, app) else {
+        return Ok(());
+    };
+    if path.exists() {
+        return Ok(());
+    }
+
+    eprint!("{} does not exist. Create it? [y/N] ", path.display());
+    let mut answer = String::new();
+    io::stdin().read_line(&mut answer)?;
+    if matches!(answer.trim().to_lowercase().as_str(), "y" | "yes") {
+        eprintln!("Created {}", config::create(dir, app)?.display());
+    }
     Ok(())
 }

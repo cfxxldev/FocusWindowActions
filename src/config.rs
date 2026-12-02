@@ -1,4 +1,9 @@
-use std::{error::Error, fs, io, path::Path};
+use std::{
+    error::Error,
+    fs,
+    io::{self, Write},
+    path::{Path, PathBuf},
+};
 
 use serde::Deserialize;
 
@@ -10,14 +15,18 @@ pub struct Actions {
     pub deactivate: Vec<String>,
 }
 
-/// Reads `<dir>/<app>.jsonc`. An application without a file has no actions.
-pub fn load(dir: &Path, app: &str) -> Result<Actions, Box<dyn Error>> {
+/// Returns `<dir>/<app>.jsonc`.
+pub fn path(dir: &Path, app: &str) -> Result<PathBuf, Box<dyn Error>> {
     // Applications choose their own ID, so it must not be able to point outside of `dir`.
     if app.contains('/') {
         return Err("application ID contains '/'".into());
     }
+    Ok(dir.join(format!("{app}.jsonc")))
+}
 
-    let path = dir.join(format!("{app}.jsonc"));
+/// Reads `<dir>/<app>.jsonc`. An application without a file has no actions.
+pub fn load(dir: &Path, app: &str) -> Result<Actions, Box<dyn Error>> {
+    let path = path(dir, app)?;
     let text = match fs::read_to_string(&path) {
         Ok(text) => text,
         Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(Actions::default()),
@@ -25,6 +34,26 @@ pub fn load(dir: &Path, app: &str) -> Result<Actions, Box<dyn Error>> {
     };
     jsonc_parser::parse_to_serde_value(&text, &Default::default())
         .map_err(|e| format!("{}: {e}", path.display()).into())
+}
+
+/// Creates `<dir>/<app>.jsonc` without actions, and `dir` if needed. Fails if the file exists.
+pub fn create(dir: &Path, app: &str) -> Result<PathBuf, Box<dyn Error>> {
+    let path = path(dir, app)?;
+    let text = format!(
+        r#"{{
+  // run when {app} gains focus
+  "activate": [],
+  // run when {app} loses focus
+  "deactivate": []
+}}
+"#
+    );
+    let write = || -> io::Result<()> {
+        fs::create_dir_all(dir)?;
+        fs::File::create_new(&path)?.write_all(text.as_bytes())
+    };
+    write().map_err(|e| format!("{}: {e}", path.display()))?;
+    Ok(path)
 }
 
 #[cfg(test)]
@@ -70,11 +99,32 @@ mod tests {
     }
 
     #[test]
+    fn created_file_has_no_actions() {
+        let dir = dir("create");
+        let actions_dir = dir.join("actions");
+        let path = create(&actions_dir, "org.kde.konsole").unwrap();
+        assert_eq!(path, actions_dir.join("org.kde.konsole.jsonc"));
+        assert_eq!(
+            load(&actions_dir, "org.kde.konsole").unwrap(),
+            Actions::default()
+        );
+        // An existing file is not overwritten.
+        fs::write(&path, r#"{"activate": ["true"]}"#).unwrap();
+        assert!(create(&actions_dir, "org.kde.konsole").is_err());
+        assert_eq!(
+            load(&actions_dir, "org.kde.konsole").unwrap().activate,
+            ["true"]
+        );
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
     fn app_id_cannot_leave_the_directory() {
         let dir = dir("traversal");
         fs::create_dir_all(dir.join("actions")).unwrap();
         fs::write(dir.join("evil.jsonc"), r#"{"activate": ["true"]}"#).unwrap();
         assert!(load(&dir.join("actions"), "../evil").is_err());
+        assert!(create(&dir.join("actions"), "../evil").is_err());
         fs::remove_dir_all(dir).unwrap();
     }
 }

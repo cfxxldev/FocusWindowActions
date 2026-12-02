@@ -77,13 +77,17 @@ focuswindowactions --find-app-id
 The ID of the clicked window's application is printed, e.g. `firefox`. This also works while the
 service is running.
 
+If the application has no configuration file yet, you are asked whether to create one without
+actions, e.g. `~/.local/share/focuswindowactions/actions/firefox.jsonc` (use `--config <DIR>` for
+another directory). This is only offered when run in a terminal, not when the output is piped.
+
 ## Command line options
 
 | Option            | Description |
 |-------------------|-------------|
 | `--config <DIR>`  | Directory with the configuration files. Default: `~/.local/share/focuswindowactions/actions/` |
 | `--silent`        | Do not log application changes and executed commands. Warnings, errors and the output of the commands themselves are still logged. |
-| `--find-app-id`   | Print the application ID of the window clicked next, then exit. See [Finding the application ID](#finding-the-application-id). |
+| `--find-app-id`   | Print the application ID of the window clicked next, offer to create its configuration file if there is none, then exit. See [Finding the application ID](#finding-the-application-id). |
 | `-h`, `--help`    | Print help |
 | `-V`, `--version` | Print version |
 
