@@ -87,7 +87,28 @@ service is running.
 | `-h`, `--help`    | Print help |
 | `-V`, `--version` | Print version |
 
-## Installation as a systemd user service
+## Installation
+
+Both ways install the program as a systemd user service that starts with the Plasma session.
+
+### Arch Linux
+
+The PKGBUILD builds and installs the latest release (requires `base-devel` and `git`):
+
+```sh
+git clone https://github.com/cfxxldev/FocusWindowActions.git
+cd FocusWindowActions/packaging/arch
+makepkg -si
+mkdir -p ~/.local/share/focuswindowactions/actions
+systemctl --user daemon-reload
+systemctl --user enable --now focuswindowactions
+```
+
+To update, pull and run `makepkg -si` again, then `systemctl --user restart focuswindowactions`.
+
+### Other distributions
+
+With Rust installed, run in a clone of this repository:
 
 ```sh
 cargo install --path .
