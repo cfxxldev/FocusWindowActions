@@ -1,0 +1,5 @@
+# Configuration for cargo-release: bump, commit and tag locally; pushing is done by hand.
+publish = false
+push = false
+pre-release-commit-message = "Release {{version}}"
+tag-message = "Release {{version}}"
