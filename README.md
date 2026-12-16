@@ -112,7 +112,9 @@ Both ways install the program as a systemd user service that starts with the Pla
 
 ### Arch Linux
 
-The PKGBUILD builds and installs the latest release (requires `base-devel` and `git`):
+The PKGBUILD builds the latest release as two packages, `focuswindowactions` and
+`focuswindowactions-gui` (the [GUI](#gui)), and `makepkg -si` installs both (requires `base-devel`
+and `git`; Qt is installed as a build dependency):
 
 ```sh
 git clone https://github.com/cfxxldev/FocusWindowActions.git
@@ -124,6 +126,9 @@ systemctl --user enable --now focuswindowactions
 ```
 
 To update, pull and run `makepkg -si` again, then `systemctl --user restart focuswindowactions`.
+
+To install only the command line program, run `makepkg -s` instead of `makepkg -si`, then
+`sudo pacman -U focuswindowactions-<version>-1-x86_64.pkg.tar.zst`.
 
 ### Other distributions
 
@@ -141,9 +146,9 @@ Log output: `journalctl --user -u focuswindowactions -f`
 
 ### GUI
 
-The PKGBUILD does not include the GUI yet. Building it requires Qt 6 (Qt Base and Qt Declarative,
-e.g. `qt6-declarative` on Arch Linux, `qt6-declarative-dev` and `qt6-declarative-dev-tools` on
-Debian and Ubuntu) and a C++ compiler. In a clone of this repository, run:
+On Arch Linux, the PKGBUILD installs the GUI. Elsewhere, building it requires Qt 6 (Qt Base and
+Qt Declarative, e.g. `qt6-declarative-dev` and `qt6-declarative-dev-tools` on Debian and Ubuntu)
+and a C++ compiler. In a clone of this repository, run:
 
 ```sh
 cargo install --path gui

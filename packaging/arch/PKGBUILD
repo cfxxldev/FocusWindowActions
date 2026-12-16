@@ -1,41 +1,57 @@
-pkgname=focuswindowactions
+pkgbase=focuswindowactions
+pkgname=(focuswindowactions focuswindowactions-gui)
 pkgver=0.5.0
-pkgrel=1
+pkgrel=2
 pkgdesc="Runs shell commands when an application gains or loses focus"
 arch=('x86_64')
 url="https://github.com/cfxxldev/FocusWindowActions"
 license=('MIT')
-depends=('gcc-libs' 'glibc' 'kwin')
-makedepends=('cargo' 'git')
-source=("$pkgname::git+$url.git#tag=v$pkgver")
+makedepends=('cargo' 'git' 'qt6-base' 'qt6-declarative')
+# The C++ code of the GUI is linked by Rust's linker, which cannot read GCC's LTO objects.
+options=('!lto')
+source=("$pkgbase::git+$url.git#tag=v$pkgver")
 sha256sums=('SKIP')
 
 prepare() {
-  cd "$pkgname"
+  cd "$pkgbase"
   export RUSTUP_TOOLCHAIN=stable
   cargo fetch --locked --target "$(rustc -vV | sed -n 's/host: //p')"
 }
 
 build() {
-  cd "$pkgname"
+  cd "$pkgbase"
   export RUSTUP_TOOLCHAIN=stable
   export CARGO_TARGET_DIR=target
-  cargo build --frozen --release
+  # Keep the build directory out of file names that the C++ code of the GUI contains.
+  export CXXFLAGS+=" -ffile-prefix-map=$srcdir=."
+  cargo build --frozen --release --workspace
 }
 
 check() {
-  cd "$pkgname"
+  cd "$pkgbase"
   export RUSTUP_TOOLCHAIN=stable
   export CARGO_TARGET_DIR=target
   cargo test --frozen
 }
 
-package() {
-  cd "$pkgname"
+package_focuswindowactions() {
+  depends=('gcc-libs' 'glibc' 'kwin')
+
+  cd "$pkgbase"
   install -Dm755 -t "$pkgdir/usr/bin/" "target/release/$pkgname"
   # The service file in the repository is meant for 'cargo install'.
   sed 's|%h/.cargo/bin/|/usr/bin/|' "$pkgname.service" |
     install -Dm644 /dev/stdin "$pkgdir/usr/lib/systemd/user/$pkgname.service"
   install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname/" LICENSE
   install -Dm644 -t "$pkgdir/usr/share/doc/$pkgname/" README.md
+}
+
+package_focuswindowactions-gui() {
+  pkgdesc="Qt GUI to edit the actions of focuswindowactions and control its service"
+  depends=('focuswindowactions' 'gcc-libs' 'glibc' 'kwin' 'qt6-base' 'qt6-declarative')
+
+  cd "$pkgbase"
+  install -Dm755 -t "$pkgdir/usr/bin/" "target/release/$pkgname"
+  install -Dm644 -t "$pkgdir/usr/share/applications/" "gui/$pkgname.desktop"
+  install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname/" LICENSE
 }
