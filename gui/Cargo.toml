@@ -1,0 +1,20 @@
+[package]
+name = "focuswindowactions-gui"
+version.workspace = true
+edition.workspace = true
+description = "Qt GUI to edit the actions of focuswindowactions and control its service"
+publish = false
+
+# Released together with focuswindowactions, whose version it shares.
+[package.metadata.release]
+release = false
+
+[dependencies]
+cxx = "1"
+cxx-qt = "0.10"
+cxx-qt-lib = { version = "0.10", features = ["qt_gui", "qt_qml"] }
+focuswindowactions-core = { path = "../core" }
+tokio = { version = "1", features = ["macros", "process", "rt-multi-thread", "signal", "sync"] }
+
+[build-dependencies]
+cxx-qt-build = "0.10"

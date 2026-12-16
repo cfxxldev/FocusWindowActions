@@ -5,7 +5,7 @@ use std::{
 
 use tokio::{process::Command, sync::mpsc::UnboundedReceiver};
 
-use crate::config;
+use focuswindowactions_core::config;
 
 /// Runs the actions for every application change received through `focus`.
 ///

@@ -13,10 +13,8 @@ use zbus::{
     interface, proxy,
 };
 
-const SERVICE: &str = "org.focuswindowactions";
 const OBJECT_PATH: &str = "/org/focuswindowactions";
 const KWIN_SERVICE: &str = "org.kde.KWin";
-const SCRIPT_NAME: &str = "focuswindowactions";
 const SCRIPT: &str = include_str!("kwin_script.js");
 
 #[proxy(
@@ -75,6 +73,7 @@ pub async fn query_app_id() -> Result<String, Box<dyn Error>> {
 }
 
 pub struct FocusTracker {
+    script_name: String,
     scripting: ScriptingProxy<'static>,
     kwin_owner: NameOwnerChangedStream,
     // Keeps the D-Bus service alive.
@@ -84,12 +83,16 @@ pub struct FocusTracker {
 impl FocusTracker {
     /// Starts sending the ID of the focused application to `focus`, beginning with the current
     /// one. An empty ID means that no window has the focus.
-    pub async fn start(focus: UnboundedSender<String>) -> Result<Self, Box<dyn Error>> {
+    ///
+    /// `name` names the D-Bus service (`org.<name>`) and the KWin script, so that programs with
+    /// different names can track the focus at the same time. Only one tracker per name can run.
+    pub async fn start(name: &str, focus: UnboundedSender<String>) -> Result<Self, Box<dyn Error>> {
+        let service = format!("org.{name}");
         let connection = connection::Builder::session()
             // Only one instance may run; without these, a second one would take over the name.
             .allow_name_replacements(false)
             .replace_existing_names(false)
-            .name(SERVICE)
+            .name(service.as_str())
             .serve_at(OBJECT_PATH, Tracker { focus })
             .build()
             .await?;
@@ -101,16 +104,16 @@ impl FocusTracker {
 
         let script_path =
             PathBuf::from(env::var_os("XDG_RUNTIME_DIR").ok_or("XDG_RUNTIME_DIR is not set")?)
-                .join("focuswindowactions.js");
-        fs::write(&script_path, SCRIPT)?;
+                .join(format!("{name}.js"));
+        fs::write(&script_path, SCRIPT.replace("%SERVICE%", &service))?;
         let script_path = script_path
             .to_str()
             .ok_or("XDG_RUNTIME_DIR is not valid UTF-8")?;
 
         let scripting = ScriptingProxy::new(&connection).await?;
         // A previous instance that was killed may have left its script behind.
-        scripting.unload_script(SCRIPT_NAME).await?;
-        let id = scripting.load_script(script_path, SCRIPT_NAME).await?;
+        scripting.unload_script(name).await?;
+        let id = scripting.load_script(script_path, name).await?;
         if id < 0 {
             return Err("KWin refused to load the script".into());
         }
@@ -122,6 +125,7 @@ impl FocusTracker {
             .await?;
 
         Ok(Self {
+            script_name: name.to_owned(),
             scripting,
             kwin_owner,
             _connection: connection,
@@ -134,7 +138,7 @@ impl FocusTracker {
     }
 
     pub async fn stop(self) -> zbus::Result<()> {
-        self.scripting.unload_script(SCRIPT_NAME).await?;
+        self.scripting.unload_script(&self.script_name).await?;
         Ok(())
     }
 }

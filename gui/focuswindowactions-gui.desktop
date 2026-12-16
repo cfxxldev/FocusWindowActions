@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Focus Window Actions
+Comment=Edit the commands that run when an application gains or loses focus
+Exec=focuswindowactions-gui
+Icon=preferences-system-windows-actions
+Categories=Qt;KDE;Settings;

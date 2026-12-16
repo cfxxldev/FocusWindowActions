@@ -1,0 +1,17 @@
+[package]
+name = "focuswindowactions-core"
+version.workspace = true
+edition.workspace = true
+description = "Configuration and KWin focus tracking shared by focuswindowactions and its GUI"
+publish = false
+
+# Released together with focuswindowactions, whose version it shares.
+[package.metadata.release]
+release = false
+
+[dependencies]
+futures-util = { version = "0.3", default-features = false }
+jsonc-parser = { version = "0.34", features = ["cst", "serde"] }
+serde = { version = "1.0", features = ["derive"] }
+tokio = { version = "1", features = ["sync"] }
+zbus = { version = "6.6", default-features = false, features = ["proxy", "service", "tokio"] }

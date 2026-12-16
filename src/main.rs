@@ -1,9 +1,6 @@
 mod actions;
-mod config;
-mod kwin;
 
 use std::{
-    env,
     error::Error,
     io::{self, IsTerminal},
     path::{Path, PathBuf},
@@ -11,6 +8,7 @@ use std::{
 };
 
 use clap::Parser;
+use focuswindowactions_core::{config, kwin};
 use tokio::{
     select,
     signal::unix::{SignalKind, signal},
@@ -50,9 +48,7 @@ async fn main() -> ExitCode {
 async fn run(args: Args) -> Result<(), Box<dyn Error>> {
     let config_dir = match args.config {
         Some(dir) => dir,
-        None => env::home_dir()
-            .ok_or("home directory is unknown")?
-            .join(".local/share/focuswindowactions/actions"),
+        None => config::default_dir()?,
     };
 
     if args.find_app_id {
@@ -70,7 +66,7 @@ async fn run(args: Args) -> Result<(), Box<dyn Error>> {
     let mut sigint = signal(SignalKind::interrupt())?;
 
     let (focus_tx, focus_rx) = mpsc::unbounded_channel();
-    let mut tracker = kwin::FocusTracker::start(focus_tx).await?;
+    let mut tracker = kwin::FocusTracker::start("focuswindowactions", focus_tx).await?;
     tokio::spawn(actions::run(focus_rx, config_dir, args.silent));
 
     select! {

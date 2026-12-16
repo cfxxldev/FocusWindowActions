@@ -41,7 +41,8 @@ windows. It is case-sensitive and often differs from the program or package name
 | Thunderbird ESR | `org.mozilla.thunderbird_esr` | `org.mozilla.thunderbird_esr.jsonc` |
 | RustRover       | `jetbrains-rustrover`         | `jetbrains-rustrover.jsonc`         |
 
-There are two ways to find it.
+There are three ways to find it: the two below, and the [GUI](#gui), which shows the IDs in its
+focus log and can add an application by clicking one of its windows.
 
 ### From the log
 
@@ -91,6 +92,20 @@ another directory). This is only offered when run in a terminal, not when the ou
 | `-h`, `--help`    | Print help |
 | `-V`, `--version` | Print version |
 
+## GUI
+
+`focuswindowactions-gui` is a Qt application to edit the configuration files and to control the
+service:
+
+- List, add and remove applications. **Pick window** adds the application of the window clicked next.
+- Edit the `activate` and `deactivate` commands. Saving keeps comments in the configuration file and
+  changes only the commands that were edited.
+- Start, stop and restart the service, and see whether it is running.
+- A focus log shows the ID of every application that gains focus. It works while the service is
+  running.
+
+The GUI uses the default configuration directory, `~/.local/share/focuswindowactions/actions/`.
+
 ## Installation
 
 Both ways install the program as a systemd user service that starts with the Plasma session.
@@ -124,6 +139,22 @@ systemctl --user enable --now focuswindowactions
 
 Log output: `journalctl --user -u focuswindowactions -f`
 
+### GUI
+
+The PKGBUILD does not include the GUI yet. Building it requires Qt 6 (Qt Base and Qt Declarative,
+e.g. `qt6-declarative` on Arch Linux, `qt6-declarative-dev` and `qt6-declarative-dev-tools` on
+Debian and Ubuntu) and a C++ compiler. In a clone of this repository, run:
+
+```sh
+cargo install --path gui
+mkdir -p ~/.local/share/applications
+cp gui/focuswindowactions-gui.desktop ~/.local/share/applications/
+```
+
 ## Development
+
+The repository is a Cargo workspace: the command line program in `src/`, the code shared with the
+GUI in `core/`, and the GUI in `gui/`. `cargo build` and `cargo test` leave out the GUI, as it needs
+Qt; use `-p focuswindowactions-gui` or `--workspace` to include it.
 
 This tool was developed using [Claude Code](https://claude.com/claude-code).

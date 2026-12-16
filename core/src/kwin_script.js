@@ -1,7 +1,8 @@
 // Loaded into KWin by focuswindowactions; reports the focused application via D-Bus.
+// The program that loads the script fills in its own D-Bus service below.
 function report(window) {
     callDBus(
-        "org.focuswindowactions",
+        "%SERVICE%",
         "/org/focuswindowactions",
         "org.focuswindowactions.Tracker",
         "FocusChanged",
