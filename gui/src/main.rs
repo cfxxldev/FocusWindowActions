@@ -1,10 +1,12 @@
+mod application;
 mod backend;
 
-use cxx_qt_lib::{QGuiApplication, QQmlApplicationEngine, QString, QUrl};
+use cxx_qt_lib::{QQmlApplicationEngine, QString, QUrl};
 
 fn main() {
-    let mut app = QGuiApplication::new();
-    if let Some(mut app) = app.as_mut() {
+    let mut app = application::new();
+    if let Some(app) = app.as_mut() {
+        let mut app = application::as_gui(app);
         app.as_mut()
             .set_application_name(&QString::from("focuswindowactions-gui"));
         app.as_mut()
@@ -20,7 +22,7 @@ fn main() {
     }
 
     if let Some(app) = app.as_mut() {
-        app.exec();
+        application::as_gui(app).exec();
     }
     // The engine is dropped before the application, which stops the focus log (see Backend).
 }

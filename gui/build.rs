@@ -6,6 +6,7 @@ fn main() {
             .qml_files(["qml/Main.qml", "qml/CommandList.qml"]),
     )
     .qt_module("Quick")
-    .files(["src/backend.rs"])
+    .qt_module("Widgets")
+    .files(["src/application.rs", "src/backend.rs"])
     .build();
 }
