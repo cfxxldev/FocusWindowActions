@@ -1,7 +1,7 @@
 pkgbase=focuswindowactions
 pkgname=(focuswindowactions focuswindowactions-gui)
 pkgver=0.5.2
-pkgrel=1
+pkgrel=2
 pkgdesc="Runs shell commands when an application gains or loses focus"
 arch=('x86_64')
 url="https://github.com/cfxxldev/FocusWindowActions"
@@ -35,7 +35,7 @@ check() {
 }
 
 package_focuswindowactions() {
-  depends=('gcc-libs' 'glibc' 'kwin')
+  depends=('glibc' 'kwin' 'libgcc')
 
   cd "$pkgbase"
   install -Dm755 -t "$pkgdir/usr/bin/" "target/release/$pkgname"
@@ -48,7 +48,7 @@ package_focuswindowactions() {
 
 package_focuswindowactions-gui() {
   pkgdesc="Qt GUI to edit the actions of focuswindowactions and control its service"
-  depends=('focuswindowactions' 'gcc-libs' 'glibc' 'kwin' 'qt6-base' 'qt6-declarative')
+  depends=('focuswindowactions' 'glibc' 'kwin' 'libgcc' 'libstdc++' 'qt6-base' 'qt6-declarative')
 
   cd "$pkgbase"
   install -Dm755 -t "$pkgdir/usr/bin/" "target/release/$pkgname"
