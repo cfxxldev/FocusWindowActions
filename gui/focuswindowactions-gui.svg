@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="inactive" x1="0" y1="6" x2="0" y2="40" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#a9b4bc"/>
+      <stop offset="1" stop-color="#7f8c96"/>
+    </linearGradient>
+    <linearGradient id="focused" x1="0" y1="18" x2="0" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#3daee9"/>
+      <stop offset="1" stop-color="#1b6fb5"/>
+    </linearGradient>
+    <linearGradient id="bolt" x1="0" y1="28" x2="0" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff3b0"/>
+      <stop offset="1" stop-color="#ffc93c"/>
+    </linearGradient>
+  </defs>
+  <!-- Window without focus -->
+  <rect x="4" y="6" width="42" height="34" rx="4" fill="url(#inactive)"/>
+  <path d="M8 6h34a4 4 0 0 1 4 4v4H4v-4a4 4 0 0 1 4-4z" fill="#5f6b74"/>
+  <!-- Focused window, with a dark edge that sets it off from the other one -->
+  <rect x="12" y="16" width="50" height="44" rx="6" fill="#10395c"/>
+  <rect x="14" y="18" width="46" height="40" rx="4" fill="url(#focused)"/>
+  <path d="M18 18h38a4 4 0 0 1 4 4v4H14v-4a4 4 0 0 1 4-4z" fill="#e8f5fc"/>
+  <circle cx="55" cy="22" r="2" fill="#1b6fb5"/>
+  <!-- Action -->
+  <path d="M43 28H32l-7 16h9l-4 12 19-17h-10z" fill="url(#bolt)"/>
+</svg>

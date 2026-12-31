@@ -152,8 +152,9 @@ and a C++ compiler. In a clone of this repository, run:
 
 ```sh
 cargo install --path gui
-mkdir -p ~/.local/share/applications
+mkdir -p ~/.local/share/applications ~/.local/share/icons/hicolor/scalable/apps
 cp gui/focuswindowactions-gui.desktop ~/.local/share/applications/
+cp gui/focuswindowactions-gui.svg ~/.local/share/icons/hicolor/scalable/apps/
 ```
 
 ## Development

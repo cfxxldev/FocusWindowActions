@@ -53,5 +53,6 @@ package_focuswindowactions-gui() {
   cd "$pkgbase"
   install -Dm755 -t "$pkgdir/usr/bin/" "target/release/$pkgname"
   install -Dm644 -t "$pkgdir/usr/share/applications/" "gui/$pkgname.desktop"
+  install -Dm644 -t "$pkgdir/usr/share/icons/hicolor/scalable/apps/" "gui/$pkgname.svg"
   install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname/" LICENSE
 }
