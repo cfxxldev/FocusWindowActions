@@ -56,7 +56,7 @@ ColumnLayout {
                 Layout.fillWidth: true
                 text: row.command
                 font.family: "monospace"
-                placeholderText: "Shell command"
+                placeholderText: qsTr("Shell command")
                 onTextEdited: {
                     commandModel.setProperty(row.index, "command", text);
                     root.modified = true;
@@ -64,7 +64,7 @@ ColumnLayout {
             }
             ToolButton {
                 icon.name: "list-remove"
-                text: "Remove command"
+                text: qsTr("Remove command")
                 display: AbstractButton.IconOnly
                 ToolTip.text: text
                 ToolTip.visible: hovered
@@ -77,7 +77,7 @@ ColumnLayout {
     }
 
     Button {
-        text: "Add command"
+        text: qsTr("Add command")
         icon.name: "list-add"
         onClicked: {
             commandModel.append({ command: "" });

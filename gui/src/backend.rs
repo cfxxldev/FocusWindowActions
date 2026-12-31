@@ -86,11 +86,15 @@ pub mod qobject {
         fn window_picked(self: Pin<&mut Backend>, app: QString);
 
         /// A change of the focused application, or a problem of the focus log.
+        ///
+        /// QML translates `text` and replaces its %1 with `detail`, which is empty if there is no
+        /// %1. New texts must be added to `backendTexts` in Main.qml.
         #[qsignal]
-        fn logged(self: Pin<&mut Backend>, line: QString);
+        fn logged(self: Pin<&mut Backend>, text: QString, detail: QString);
 
+        /// `text` and `detail` are the same as for `logged`.
         #[qsignal]
-        fn error_occurred(self: Pin<&mut Backend>, message: QString);
+        fn error_occurred(self: Pin<&mut Backend>, text: QString, detail: QString);
 
         /// SIGINT or SIGTERM was received.
         #[qsignal]
@@ -183,7 +187,11 @@ impl cxx_qt::Initialize for qobject::Backend {
 
 impl qobject::Backend {
     fn error(self: Pin<&mut Self>, error: impl ToString) {
-        self.error_occurred(QString::from(&error.to_string()));
+        self.error_with_text("%1", error);
+    }
+
+    fn error_with_text(self: Pin<&mut Self>, text: &str, detail: impl ToString) {
+        self.error_occurred(QString::from(text), QString::from(&detail.to_string()));
     }
 
     fn reload(mut self: Pin<&mut Self>) {
@@ -245,7 +253,7 @@ impl qobject::Backend {
     fn create(self: Pin<&mut Self>, app: &QString) -> bool {
         let app = app.to_string();
         if app.is_empty() {
-            self.error("The application ID is empty.");
+            self.error_with_text("The application ID is empty.", "");
             return false;
         }
         let exists = config::path(&self.config_dir, &app).map(|path| path.exists());
@@ -290,7 +298,7 @@ impl qobject::Backend {
                 backend.as_mut().set_picking(false);
                 match result {
                     Ok(app) => backend.window_picked(QString::from(&app)),
-                    Err(e) => backend.error(format!("No window was picked: {e}")),
+                    Err(e) => backend.error_with_text("No window was picked: %1", e),
                 }
             });
         });
@@ -305,7 +313,7 @@ impl qobject::Backend {
             let _ = qt.queue(move |mut backend| {
                 backend.as_mut().set_service_status(QString::from(&status));
                 if let Err(e) = result {
-                    backend.error(format!("Could not {action} the service: {e}"));
+                    backend.error_with_text(&format!("Could not {action} the service: %1"), e);
                 }
             });
         });
@@ -359,13 +367,15 @@ async fn service_status() -> String {
 
 /// Logs every change of the focused application until `stop` fires.
 async fn log_focus(qt: CxxQtThread<qobject::Backend>, mut stop: oneshot::Receiver<()>) {
-    let log = |line: String| {
-        let _ = qt.queue(move |backend| backend.logged(QString::from(&line)));
+    let log = |text: &'static str, detail: String| {
+        let _ = qt.queue(move |backend| {
+            backend.logged(QString::from(text), QString::from(&detail));
+        });
     };
     let (focus_tx, mut focus) = mpsc::unbounded_channel();
     let mut tracker = match kwin::FocusTracker::start(TRACKER, focus_tx).await {
         Ok(tracker) => tracker,
-        Err(e) => return log(format!("The focus log is not available: {e}")),
+        Err(e) => return log("The focus log is not available: %1", e.to_string()),
     };
 
     let mut current = String::new();
@@ -374,12 +384,12 @@ async fn log_focus(qt: CxxQtThread<qobject::Backend>, mut stop: oneshot::Receive
             Some(app) = focus.recv() => {
                 // Like the service, ignore switches between windows of the same application.
                 if app != current {
-                    log(format!("{current:?} -> {app:?}"));
+                    log("%1", format!("{current:?} -> {app:?}"));
                     current = app;
                 }
             }
             () = tracker.wait_for_kwin_exit() => {
-                return log("KWin exited, the focus log stopped.".to_owned());
+                return log("KWin exited, the focus log stopped.", String::new());
             }
             _ = &mut stop => break,
         }

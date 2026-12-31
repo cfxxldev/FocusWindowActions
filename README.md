@@ -103,6 +103,7 @@ service:
 - Start, stop and restart the service, and see whether it is running.
 - A focus log shows the ID of every application that gains focus. It works while the service is
   running.
+- Switch between English and German at the top right. The default is the language of the desktop.
 
 ![The GUI with the commands for Firefox](gui/screenshot.png)
 
@@ -164,5 +165,14 @@ cp gui/focuswindowactions-gui.svg ~/.local/share/icons/hicolor/scalable/apps/
 The repository is a Cargo workspace: the command line program in `src/`, the code shared with the
 GUI in `core/`, and the GUI in `gui/`. `cargo build` and `cargo test` leave out the GUI, as it needs
 Qt; use `-p focuswindowactions-gui` or `--workspace` to include it.
+
+The translations of the GUI are in `gui/qml/i18n/`. After changing texts, update `qml_de.ts`,
+translate the new texts and create `qml_de.qm`, which is built into the GUI (`lupdate` and `lrelease`
+are part of the Qt tools, on Arch Linux in `/usr/lib/qt6/bin/`):
+
+```sh
+lupdate -locations none gui/qml/*.qml -ts gui/qml/i18n/qml_de.ts
+lrelease gui/qml/i18n/qml_de.ts
+```
 
 This tool was developed using [Claude Code](https://claude.com/claude-code).

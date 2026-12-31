@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 
+import QtCore
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -13,6 +14,44 @@ ApplicationWindow {
     // Whether the commands of currentApp could be read and may be edited.
     property bool editable: false
     readonly property bool modified: activateList.modified || deactivateList.modified
+
+    // Texts that the backend passes in English, listed here for lupdate.
+    readonly property var backendTexts: [
+        QT_TR_NOOP("active"),
+        QT_TR_NOOP("inactive"),
+        QT_TR_NOOP("activating"),
+        QT_TR_NOOP("deactivating"),
+        QT_TR_NOOP("failed"),
+        QT_TR_NOOP("not installed"),
+        QT_TR_NOOP("The application ID is empty."),
+        QT_TR_NOOP("No window was picked: %1"),
+        QT_TR_NOOP("Could not start the service: %1"),
+        QT_TR_NOOP("Could not stop the service: %1"),
+        QT_TR_NOOP("Could not restart the service: %1"),
+        QT_TR_NOOP("The focus log is not available: %1"),
+        QT_TR_NOOP("KWin exited, the focus log stopped.")
+    ]
+
+    // Translates a text of the backend and inserts the detail, "" if it has none.
+    function backendText(text, detail) {
+        return detail !== "" ? qsTr(text).arg(detail) : qsTr(text);
+    }
+
+    // The buttons would otherwise use the language of the desktop.
+    function translateButtons(dialog) {
+        const texts = [
+            [Dialog.Ok, qsTr("OK")],
+            [Dialog.Cancel, qsTr("Cancel")],
+            [Dialog.Yes, qsTr("Yes")],
+            [Dialog.No, qsTr("No")],
+            [Dialog.Discard, qsTr("Discard")]
+        ];
+        for (const [which, text] of texts) {
+            const button = dialog.standardButton(which);
+            if (button)
+                button.text = text;
+        }
+    }
 
     function select(app) {
         currentApp = app;
@@ -42,13 +81,27 @@ ApplicationWindow {
         }
     }
 
+    Component.onCompleted: {
+        if (settings.language !== "")
+            Qt.uiLanguage = settings.language;
+    }
+
+    Settings {
+        id: settings
+
+        // "en" or "de", "" for the language of the desktop.
+        property string language: ""
+
+        location: StandardPaths.writableLocation(StandardPaths.GenericConfigLocation) + "/focuswindowactions-gui.conf"
+    }
+
     Backend {
         id: backend
 
         onWindowPicked: app => window.addApp(app)
-        onLogged: line => focusLog.append(new Date().toLocaleTimeString(Qt.locale(), "hh:mm:ss") + "  " + line)
-        onErrorOccurred: message => {
-            errorDialog.message = message;
+        onLogged: (text, detail) => focusLog.append(new Date().toLocaleTimeString(Qt.locale(), "hh:mm:ss") + "  " + window.backendText(text, detail))
+        onErrorOccurred: (text, detail) => {
+            errorDialog.message = window.backendText(text, detail);
             errorDialog.open();
         }
         onQuitRequested: Qt.quit()
@@ -69,28 +122,39 @@ ApplicationWindow {
 
             Label {
                 Layout.leftMargin: 8
-                text: "Service: " + backend.serviceStatus
+                text: qsTr("Service: %1").arg(qsTr(backend.serviceStatus))
             }
             Item {
                 Layout.fillWidth: true
             }
             Button {
-                text: "Start"
+                text: qsTr("Start")
                 icon.name: "media-playback-start"
                 enabled: backend.serviceStatus !== "active" && backend.serviceStatus !== "not installed"
                 onClicked: backend.controlService("start")
             }
             Button {
-                text: "Stop"
+                text: qsTr("Stop")
                 icon.name: "media-playback-stop"
                 enabled: backend.serviceStatus === "active"
                 onClicked: backend.controlService("stop")
             }
             Button {
-                text: "Restart"
+                text: qsTr("Restart")
                 icon.name: "view-refresh"
                 enabled: backend.serviceStatus === "active"
                 onClicked: backend.controlService("restart")
+            }
+            ComboBox {
+                model: ["English", "Deutsch"]
+                currentIndex: Qt.uiLanguage.startsWith("de") ? 1 : 0
+                onActivated: index => {
+                    settings.language = index === 1 ? "de" : "en";
+                    Qt.uiLanguage = settings.language;
+                }
+                Accessible.name: qsTr("Language")
+                ToolTip.text: qsTr("Language")
+                ToolTip.visible: hovered
             }
         }
     }
@@ -113,7 +177,7 @@ ApplicationWindow {
                 enabled: !window.modified
 
                 Label {
-                    text: "Applications"
+                    text: qsTr("Applications")
                     font.bold: true
                 }
                 Frame {
@@ -140,11 +204,11 @@ ApplicationWindow {
                 }
                 Button {
                     Layout.fillWidth: true
-                    text: backend.picking ? "Click a window…" : "Pick window"
+                    text: backend.picking ? qsTr("Click a window…") : qsTr("Pick window")
                     icon.name: "crosshairs"
                     enabled: !backend.picking
                     onClicked: backend.pickWindow()
-                    ToolTip.text: "Click a window to add its application"
+                    ToolTip.text: qsTr("Click a window to add its application")
                     ToolTip.visible: hovered
                 }
                 RowLayout {
@@ -152,13 +216,13 @@ ApplicationWindow {
 
                     Button {
                         Layout.fillWidth: true
-                        text: "Add…"
+                        text: qsTr("Add…")
                         icon.name: "list-add"
                         onClicked: addDialog.open()
                     }
                     Button {
                         Layout.fillWidth: true
-                        text: "Remove…"
+                        text: qsTr("Remove…")
                         icon.name: "edit-delete"
                         enabled: window.currentApp !== ""
                         onClicked: removeDialog.open()
@@ -172,7 +236,7 @@ ApplicationWindow {
                 Layout.fillHeight: true
 
                 Label {
-                    text: window.currentApp !== "" ? window.currentApp : "Select an application"
+                    text: window.currentApp !== "" ? window.currentApp : qsTr("Select an application")
                     font.bold: true
                 }
                 ColumnLayout {
@@ -184,23 +248,23 @@ ApplicationWindow {
                         id: activateList
                         Layout.fillWidth: true
                         Layout.fillHeight: true
-                        title: "Run when the application gains focus"
+                        title: qsTr("Run when the application gains focus")
                     }
                     CommandList {
                         id: deactivateList
                         Layout.fillWidth: true
                         Layout.fillHeight: true
-                        title: "Run when the application loses focus"
+                        title: qsTr("Run when the application loses focus")
                     }
                     Label {
                         Layout.fillWidth: true
                         wrapMode: Text.Wrap
                         opacity: 0.7
-                        text: "Commands are run with sh -c, one after another. End long-running commands with &, otherwise all following commands wait for them."
+                        text: qsTr("Commands are run with sh -c, one after another. End long-running commands with &, otherwise all following commands wait for them.")
                     }
                     RowLayout {
                         Button {
-                            text: "Save"
+                            text: qsTr("Save")
                             icon.name: "document-save"
                             enabled: window.modified
                             onClicked: {
@@ -209,7 +273,7 @@ ApplicationWindow {
                             }
                         }
                         Button {
-                            text: "Revert"
+                            text: qsTr("Revert")
                             icon.name: "edit-undo"
                             enabled: window.modified
                             onClicked: window.resetCommands()
@@ -220,7 +284,7 @@ ApplicationWindow {
         }
 
         Label {
-            text: "Focus log"
+            text: qsTr("Focus log")
             font.bold: true
         }
         ScrollView {
@@ -232,7 +296,7 @@ ApplicationWindow {
                 readOnly: true
                 wrapMode: TextEdit.Wrap
                 font.family: "monospace"
-                placeholderText: "Switch to another application to see its ID here."
+                placeholderText: qsTr("Switch to another application to see its ID here.")
                 onTextChanged: cursorPosition = length
             }
         }
@@ -242,22 +306,27 @@ ApplicationWindow {
         id: addDialog
         anchors.centerIn: Overlay.overlay
         modal: true
-        title: "Add application"
+        // Otherwise the width does not follow a changing text.
+        contentWidth: addContent.implicitWidth
+        title: qsTr("Add application")
         standardButtons: Dialog.Ok | Dialog.Cancel
         onAboutToShow: {
+            window.translateButtons(addDialog);
             appIdField.clear();
             appIdField.forceActiveFocus();
         }
         onAccepted: window.addApp(appIdField.text.trim())
 
         ColumnLayout {
+            id: addContent
+
             Label {
-                text: "Application ID (window class), as shown in the focus log:"
+                text: qsTr("Application ID (window class), as shown in the focus log:")
             }
             TextField {
                 id: appIdField
                 Layout.fillWidth: true
-                placeholderText: "e.g. firefox"
+                placeholderText: qsTr("e.g. firefox")
                 onAccepted: addDialog.accept()
             }
         }
@@ -267,8 +336,10 @@ ApplicationWindow {
         id: removeDialog
         anchors.centerIn: Overlay.overlay
         modal: true
-        title: "Remove application"
+        contentWidth: removeContent.implicitWidth
+        title: qsTr("Remove application")
         standardButtons: Dialog.Yes | Dialog.No
+        onAboutToShow: window.translateButtons(removeDialog)
         onAccepted: {
             if (backend.remove(window.currentApp))
                 window.select("");
@@ -276,8 +347,10 @@ ApplicationWindow {
 
         // In a layout, a changing text causes no binding loop.
         ColumnLayout {
+            id: removeContent
+
             Label {
-                text: "Delete the configuration file of " + window.currentApp + "?"
+                text: qsTr("Delete the configuration file of %1?").arg(window.currentApp)
             }
         }
     }
@@ -286,16 +359,20 @@ ApplicationWindow {
         id: discardDialog
         anchors.centerIn: Overlay.overlay
         modal: true
-        title: "Unsaved changes"
+        contentWidth: discardContent.implicitWidth
+        title: qsTr("Unsaved changes")
         standardButtons: Dialog.Discard | Dialog.Cancel
+        onAboutToShow: window.translateButtons(discardDialog)
         onDiscarded: {
             window.resetCommands();
             window.close();
         }
 
         ColumnLayout {
+            id: discardContent
+
             Label {
-                text: "The changes to " + window.currentApp + " have not been saved."
+                text: qsTr("The changes to %1 have not been saved.").arg(window.currentApp)
             }
         }
     }
@@ -307,10 +384,14 @@ ApplicationWindow {
 
         anchors.centerIn: Overlay.overlay
         modal: true
-        title: "Error"
+        contentWidth: errorContent.implicitWidth
+        title: qsTr("Error")
         standardButtons: Dialog.Ok
+        onAboutToShow: window.translateButtons(errorDialog)
 
         ColumnLayout {
+            id: errorContent
+
             Label {
                 Layout.maximumWidth: window.width - 80
                 wrapMode: Text.Wrap
