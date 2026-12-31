@@ -104,6 +104,8 @@ service:
 - A focus log shows the ID of every application that gains focus. It works while the service is
   running.
 
+![The GUI with the commands for Firefox](gui/screenshot.png)
+
 The GUI uses the default configuration directory, `~/.local/share/focuswindowactions/actions/`.
 
 ## Installation
